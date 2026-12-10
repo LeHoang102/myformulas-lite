@@ -1,0 +1,17 @@
+{
+  "name": "myformulas-lite",
+  "version": "0.1.0",
+  "description": "Simple, readable civil engineering calculations from myformulas.net – beam design forces, earth pressure coefficients and more. For learning and for building your own tools.",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": { ".": "./src/index.js" },
+  "files": ["src", "README.md", "LICENSE", "SCOPE.md"],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=18" },
+  "keywords": ["civil engineering", "structural engineering", "geotechnical engineering", "beam", "earth pressure", "Eurocode", "education"],
+  "license": "MIT",
+  "author": "My Formulas (https://myformulas.net)",
+  "homepage": "https://myformulas.net",
+  "repository": { "type": "git", "url": "https://github.com/LeHoang102/myformulas-lite.git" },
+  "bugs": { "url": "https://github.com/LeHoang102/myformulas-lite/issues" }
+}

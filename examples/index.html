@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>myformulas-lite – demo</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; color: #1f2937; }
+  h1 { font-size: 22px; } h2 { font-size: 17px; margin-top: 32px; border-bottom: 2px solid #1e3a5f; padding-bottom: 4px; }
+  label { display: inline-flex; gap: 6px; align-items: center; margin: 4px 14px 4px 0; }
+  input, select { width: 80px; padding: 4px 6px; font: inherit; } select { width: auto; }
+  table { border-collapse: collapse; margin-top: 10px; } td, th { border: 1px solid #cbd5e1; padding: 4px 10px; text-align: right; }
+  th { background: #f1f5f9; text-align: left; } svg { width: 100%; height: auto; background: #f8fafc; margin-top: 10px; }
+  .err { color: #b91c1c; } footer { margin-top: 40px; font-size: 13px; color: #64748b; }
+</style>
+</head>
+<body>
+<h1>myformulas-lite – demo</h1>
+<p>Simple versions of two <a href="https://myformulas.net">myformulas.net</a> tools. Read the source in <code>src/</code> – every formula has its reference.</p>
+
+<h2>Beam design forces</h2>
+<div>
+  <label>Type <select id="bt"><option value="simple">Simply supported</option><option value="cantilever">Cantilever</option><option value="continuous" selected>Continuous, equal spans</option></select></label>
+  <label>Spans <input id="bn" type="number" value="3" min="2" max="6"></label>
+  <label>L (m) <input id="bL" type="number" value="6" step="0.1"></label>
+  <label>UDL w (kN/m) <input id="bw" type="number" value="20"></label>
+  <label>Point load F (kN) <input id="bF" type="number" value="0"></label>
+  <label>in span <input id="bs" type="number" value="1" min="1"></label>
+  <label>at a (m) <input id="ba" type="number" value="3" step="0.1"></label>
+</div>
+<div id="bout"></div>
+
+<h2>Earth pressure coefficients</h2>
+<div>
+  <label>φ' (°) <input id="ep" type="number" value="30"></label>
+  <label>OCR <input id="eo" type="number" value="1" step="0.1"></label>
+  <label>β (°) <input id="eb" type="number" value="0"></label>
+  <label>δ (°) <input id="ed" type="number" value="20"></label>
+</div>
+<div id="eout"></div>
+
+<footer>MIT licence. For learning – check every result before using it in design. Full tools with reports: myformulas.net.</footer>
+
+<script type="module">
+import { designForces, earthPressure } from "../src/index.js";
+const $ = (id) => document.getElementById(id), f = (v, d = 2) => (v == null ? "–" : v.toFixed(d));
+
+function beam() {
+  try {
+    const type = $("bt").value, F = +$("bF").value;
+    const r = designForces({ type, n: +$("bn").value, L: +$("bL").value, w: +$("bw").value,
+      P: F ? { F, span: +$("bs").value, a: +$("ba").value } : null, points: 41 });
+    const D = r.diagram, W = 860, H = 220, x0 = 30, sx = (W - 60) / (r.input.L * r.input.n);
+    const Mabs = Math.max(1e-9, ...D.map((d) => Math.abs(d.M))), sy = (H / 2 - 20) / Mabs;
+    const path = D.map((d, i) => (i ? "L" : "M") + (x0 + d.x * sx).toFixed(1) + "," + (H / 2 + d.M * sy).toFixed(1)).join(" ");
+    $("bout").innerHTML =
+      `<svg viewBox="0 0 ${W} ${H}"><line x1="${x0}" y1="${H / 2}" x2="${W - 30}" y2="${H / 2}" stroke="#334155" stroke-width="2"/>` +
+      `<path d="${path}" fill="none" stroke="#1d4ed8" stroke-width="2"/>` +
+      r.reactions.map((s) => `<path d="M${x0 + s.x * sx},${H / 2 + 2} l-6,10 h12 Z" fill="#334155"/>`).join("") +
+      `<text x="${x0}" y="14" font-size="12">Bending moment (sagging drawn below the axis)</text></svg>` +
+      `<table><tr><th>Max sagging moment</th><td>${f(r.Mmax.value, 1)} kNm at x = ${f(r.Mmax.x)} m</td></tr>` +
+      `<tr><th>Max hogging moment</th><td>${f(r.Mmin.value, 1)} kNm at x = ${f(r.Mmin.x)} m</td></tr>` +
+      `<tr><th>Max shear</th><td>${f(r.Vmax, 1)} kN</td></tr>` +
+      `<tr><th>Reactions</th><td>${r.reactions.map((s) => f(s.R, 1)).join(" · ")} kN</td></tr></table>`;
+  } catch (e) { $("bout").innerHTML = `<p class="err">${e.message}</p>`; }
+}
+
+function earth() {
+  try {
+    const k = earthPressure({ phi: +$("ep").value, OCR: +$("eo").value, beta: +$("eb").value, delta: +$("ed").value });
+    const c = k.coulomb, r = k.rankine;
+    $("eout").innerHTML = `<table><tr><th></th><th>K0</th><th>Ka</th><th>Kp</th></tr>` +
+      `<tr><th>At rest (Jaky, Mayne–Kulhawy)</th><td>${f(k.K0, 3)}</td><td></td><td></td></tr>` +
+      `<tr><th>Rankine (smooth wall)</th><td></td><td>${r.error ? "–" : f(r.Ka, 3)}</td><td>${r.error ? "–" : f(r.Kp, 3)}</td></tr>` +
+      `<tr><th>Coulomb (δ)</th><td></td><td>${c.error ? "–" : f(c.Ka, 3)}</td><td>${c.error ? "–" : f(c.Kp, 3)}</td></tr></table>` +
+      [r.error, c.error, ...(c.notes || [])].filter(Boolean).map((t) => `<p class="err">${t}</p>`).join("");
+  } catch (e) { $("eout").innerHTML = `<p class="err">${e.message}</p>`; }
+}
+
+document.querySelectorAll("input, select").forEach((el) => el.addEventListener("input", () => { beam(); earth(); }));
+beam(); earth();
+</script>
+</body>
+</html>
