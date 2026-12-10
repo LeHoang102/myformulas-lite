@@ -4,12 +4,12 @@ This file is for the owner. It can stay in the repo – it is useful to anyone m
 
 ## 0. What goes public – and what never does
 - **Public:** only this folder (`myformulas-lite`) – a new, separate repository.
-- **Never public:** the `myformulas-site` repository (keep it private), `.env` files, Netlify / Supabase / Google
-  keys, the session secret, the guest / member logic, the full engines, customer or member data.
+- **Never public:** the website's own code (keep it private), `.env` files, hosting / database / sign-in keys and
+  secrets, the guest / member logic, the full engines, user or member data.
 - **Standards:** formulas, clause numbers and design values (e.g. γ_M0 = 1.0) are fine. Do **not** paste text,
   figures or tables copied from EN / BS / JRA / ASCE documents – they are copyrighted. Cite the clause instead.
 - **Section tables:** compute properties from dimensions; do not copy manufacturers' catalogue PDFs.
-- **Before the first push**, search the folder: `git grep -nIE "secret|token|apikey|password|supabase|netlify"`.
+- **Before the first push**, search the folder: `git grep -nIiE "secret|token|apikey|password|\.env"`.
 
 ## 1. Create the repository (5 minutes)
 1. github.com → **New repository** → name `myformulas-lite`, **Public**, no README / licence (they are in the folder).
